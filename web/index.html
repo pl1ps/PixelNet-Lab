@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PixelNet Lab — 16-Bit TCP vs UDP Simulation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="lab-shell">
+    <!-- HEADER BAR -->
+    <header class="lab-header pixel-panel">
+      <div class="brand-group">
+        <div class="brand-badge" aria-hidden="true">PX</div>
+        <div>
+          <h1 class="brand-title">PIXELNET LAB</h1>
+          <div class="brand-sub">16-BIT TCP vs UDP SOCKET SIMULATOR</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="segmented-group" role="group" aria-label="Simulation Mode">
+          <button id="mode-arena" class="px-btn active" type="button" data-mode="arena">ARENA</button>
+          <button id="mode-draw" class="px-btn" type="button" data-mode="draw">DRAW</button>
+        </div>
+
+        <button id="btn-autopilot" class="px-btn px-btn-accent" type="button" aria-pressed="false">AUTO-PILOT: OFF</button>
+
+        <div id="speed-group" class="segmented-group" role="group" aria-label="Playback Speed">
+          <button class="px-btn active" type="button" data-speed="1">1x</button>
+          <button class="px-btn" type="button" data-speed="0.5">0.5x</button>
+          <button class="px-btn" type="button" data-speed="0.25">0.25x</button>
+        </div>
+
+        <button id="btn-sfx" class="px-btn" type="button" aria-pressed="true">SFX: ON</button>
+        <button id="btn-reset" class="px-btn px-btn-warn" type="button">RESET</button>
+        <button id="btn-wireshark" class="px-btn px-btn-wireshark" type="button" title="Copy Wireshark capture filter">
+          WIRESHARK FILTER
+        </button>
+        <span id="conn-status" class="status-pill status-connecting">WS: CONNECTING</span>
+      </div>
+    </header>
+
+    <!-- HERO STAGE -->
+    <main class="hero-stage">
+      <!-- CLIENT CRT -->
+      <section class="crt-card pixel-panel client-panel" aria-label="Client CRT">
+        <div class="crt-header">
+          <span class="crt-tag tag-client">CLIENT CRT</span>
+          <span id="client-hint" class="crt-sub">WASD / Arrows / Click to Move</span>
+        </div>
+        <div class="crt-bezel">
+          <canvas id="client-canvas" width="480" height="360"></canvas>
+        </div>
+        <div id="draw-toolbar" class="draw-toolbar" hidden></div>
+      </section>
+
+      <!-- DUAL PACKET HIGHWAY -->
+      <section class="highway-card pixel-panel" aria-label="Dual Packet Highway">
+        <div class="crt-header">
+          <span class="crt-tag tag-relay">FAULT RELAY &amp; PACKET HIGHWAY</span>
+          <span class="crt-sub">Click Packet or Tower to Zap!</span>
+        </div>
+
+        <div class="highway-actions">
+          <button id="btn-tcp-conn" class="px-btn px-btn-tcp" type="button">TCP: CONNECTED (DISCONNECT)</button>
+          <span id="tower-status-badge" class="tower-badge">TOWER: READY</span>
+        </div>
+
+        <div class="highway-stage">
+          <canvas id="highway-canvas" width="420" height="396"></canvas>
+        </div>
+
+        <div class="highway-legend">
+          <span><i class="dot dot-tcp"></i>TCP Data</span>
+          <span><i class="dot dot-ack"></i>ACK</span>
+          <span><i class="dot dot-retry"></i>RTO Retry</span>
+          <span><i class="dot dot-udp"></i>UDP Express</span>
+          <span><i class="dot dot-drop"></i>Drop/Zap</span>
+        </div>
+      </section>
+
+      <!-- SERVER CRTS -->
+      <section class="servers-column" aria-label="Server CRTs">
+        <!-- TCP SERVER CRT -->
+        <article class="crt-card pixel-panel server-tcp">
+          <div class="crt-header">
+            <span class="crt-tag tag-tcp">TCP SERVER (:9002)</span>
+            <span id="tcp-state-pill" class="proto-pill pill-tcp">STREAM / RELIABLE</span>
+          </div>
+          <div class="crt-bezel crt-bezel-sm">
+            <canvas id="tcp-canvas" width="360" height="270"></canvas>
+          </div>
+          <div id="tcp-hud" class="hud-grid hud-tcp">
+            <div class="hud-cell"><span class="hud-k">DELIVERY</span><strong id="tcp-delivery">100.0%</strong></div>
+            <div class="hud-cell"><span class="hud-k">SIM RTT</span><strong id="tcp-rtt">0.0ms</strong></div>
+            <div class="hud-cell"><span class="hud-k">DROPS/RTO</span><strong id="tcp-drops">0 / 0</strong></div>
+            <div class="hud-cell"><span id="tcp-metric-label" class="hud-k">DRIFT</span><strong id="tcp-metric-val">0.0t</strong></div>
+            <div class="hud-cell"><span class="hud-k">HDR</span><strong id="tcp-overhead">20B</strong></div>
+          </div>
+        </article>
+
+        <!-- UDP SERVER CRT -->
+        <article class="crt-card pixel-panel server-udp">
+          <div class="crt-header">
+            <span class="crt-tag tag-udp">UDP SERVER (:9004)</span>
+            <span id="udp-state-pill" class="proto-pill pill-udp">DGRAM / FAST</span>
+          </div>
+          <div class="crt-bezel crt-bezel-sm">
+            <canvas id="udp-canvas" width="360" height="270"></canvas>
+          </div>
+          <div id="udp-hud" class="hud-grid hud-udp">
+            <div class="hud-cell"><span class="hud-k">DELIVERY</span><strong id="udp-delivery">100.0%</strong></div>
+            <div class="hud-cell"><span class="hud-k">SIM LAT</span><strong id="udp-rtt">0.0ms</strong></div>
+            <div class="hud-cell"><span class="hud-k">DROPS/OOO</span><strong id="udp-drops">0 / 0</strong></div>
+            <div class="hud-cell"><span id="udp-metric-label" class="hud-k">DRIFT</span><strong id="udp-metric-val">0.0t</strong></div>
+            <div class="hud-cell"><span class="hud-k">HDR</span><strong id="udp-overhead">8B</strong></div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- CONTROL DECK -->
+    <section class="control-deck pixel-panel" aria-label="Chaos Controls and Demo Scenarios">
+      <div class="deck-row">
+        <div class="deck-group">
+          <span class="deck-label">1-CLICK DEMOS:</span>
+          <div id="demo-bar" class="btn-row">
+            <button class="px-btn px-btn-demo" type="button" data-demo="tcp_freeze">TCP Freeze</button>
+            <button class="px-btn px-btn-demo" type="button" data-demo="udp_glitch">UDP Glitch</button>
+            <button class="px-btn px-btn-demo" type="button" data-demo="slowmo_handshake">Slow-Mo Handshake</button>
+            <button class="px-btn px-btn-demo" type="button" data-demo="reorder_chaos">Reorder Chaos</button>
+          </div>
+        </div>
+
+        <div class="deck-group">
+          <span class="deck-label">NETWORK PRESETS:</span>
+          <div id="preset-bar" class="btn-row">
+            <button class="px-btn active" type="button" data-preset="clean_lan">Clean LAN</button>
+            <button class="px-btn" type="button" data-preset="spotty_wifi">Spotty Wi-Fi</button>
+            <button class="px-btn" type="button" data-preset="packet_storm">Packet Storm</button>
+            <button class="px-btn" type="button" data-preset="high_jitter">High Jitter</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sliders-grid">
+        <label class="slider-box">
+          <span class="slider-head"><span>PACKET LOSS</span><strong id="val-loss">0%</strong></span>
+          <input id="slider-loss" type="range" min="0" max="60" step="1" value="0">
+        </label>
+        <label class="slider-box">
+          <span class="slider-head"><span>LATENCY</span><strong id="val-latency">20ms</strong></span>
+          <input id="slider-latency" type="range" min="0" max="500" step="5" value="20">
+        </label>
+        <label class="slider-box">
+          <span class="slider-head"><span>JITTER</span><strong id="val-jitter">0ms</strong></span>
+          <input id="slider-jitter" type="range" min="0" max="250" step="5" value="0">
+        </label>
+        <label class="slider-box">
+          <span class="slider-head"><span>REORDER</span><strong id="val-reorder">0%</strong></span>
+          <input id="slider-reorder" type="range" min="0" max="50" step="1" value="0">
+        </label>
+      </div>
+    </section>
+
+    <!-- COLLAPSIBLE LAB DRAWER -->
+    <section id="drawer" class="lab-drawer pixel-panel" aria-label="Lab Drawer">
+      <div class="drawer-bar">
+        <button id="drawer-toggle" class="px-btn px-btn-drawer" type="button" aria-expanded="false" aria-controls="drawer-body">
+          &#9654; LAB DRAWER: PACKET INSPECTOR &amp; LIVE GRAPHS
+        </button>
+        <div class="drawer-exports">
+          <button id="btn-export-csv" class="px-btn" type="button">EXPORT CSV</button>
+          <button id="btn-export-json" class="px-btn" type="button">EXPORT JSON</button>
+        </div>
+      </div>
+
+      <div id="drawer-body" class="drawer-body" hidden>
+        <div class="drawer-tabs-bar">
+          <div class="segmented-group" role="tablist">
+            <button id="tab-inspector" class="px-btn active" type="button" role="tab" aria-selected="true">PACKET INSPECTOR</button>
+            <button id="tab-graphs" class="px-btn" type="button" role="tab" aria-selected="false">LIVE GRAPHS</button>
+          </div>
+          <div id="inspector-filters" class="btn-row">
+            <button class="px-btn active" type="button" data-filter="all">ALL</button>
+            <button class="px-btn" type="button" data-filter="tcp">TCP</button>
+            <button class="px-btn" type="button" data-filter="udp">UDP</button>
+            <button class="px-btn" type="button" data-filter="events">DROPS / EVENTS</button>
+          </div>
+        </div>
+
+        <div id="panel-inspector" class="drawer-panel">
+          <div class="table-wrap">
+            <table class="inspector-table">
+              <thead>
+                <tr>
+                  <th>TIME</th>
+                  <th>PROTO</th>
+                  <th>SEQ</th>
+                  <th>PORTS</th>
+                  <th>BYTES (HDR+DATA)</th>
+                  <th>SIM RTT</th>
+                  <th>STATUS</th>
+                </tr>
+              </thead>
+              <tbody id="inspector-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="panel-graphs" class="drawer-panel charts-grid" hidden>
+          <div class="chart-card">
+            <div class="chart-title">SIMULATED LATENCY (ms) — 60s ROLLING</div>
+            <canvas id="chart-latency" width="540" height="170"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title" id="chart-delivery-title">DELIVERY / ACCURACY (%) — 60s ROLLING</div>
+            <canvas id="chart-delivery" width="540" height="170"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
