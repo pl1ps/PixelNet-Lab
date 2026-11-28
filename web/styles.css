@@ -63,14 +63,13 @@ html, body {
   gap: 10px;
 }
 
-.brand-badge {
-  font-family: var(--font-px);
-  font-size: 13px;
-  background: linear-gradient(135deg, var(--tcp), var(--udp));
-  color: #131126;
-  padding: 8px 9px;
-  border: 2px solid #fff;
-  box-shadow: 2px 2px 0 #090814;
+.brand-icon {
+  width: 40px;
+  height: 40px;
+  display: block;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .brand-title {

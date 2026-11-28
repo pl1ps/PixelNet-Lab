@@ -175,8 +175,8 @@ function syncModeUI(mode) {
     currentMode === "arena"
       ? "WASD / Arrows / Click to Move"
       : currentMode === "draw"
-      ? "Click & Drag to Paint Pixels"
-      : "Live 3-Slice Pixel Video Stream";
+        ? "Click & Drag to Paint Pixels"
+        : "Live 3-Slice Pixel Video Stream";
 
   arena.setActive(currentMode === "arena");
   draw.setActive(currentMode === "draw");

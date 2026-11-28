@@ -115,7 +115,7 @@ Project/
 │   ├── client.py                # Dual-socket TCP & UDP Client
 │   └── web_bridge.py            # Stdlib HTTP static server + RFC 6455 WebSocket bridge
 ├── web/
-│   ├── index.html               # Single-page Cozy Pixel Lab UI
+│   ├── index.html               # Single-page Cozy PixelNet UI
 │   ├── styles.css               # Pixel-art styling, classroom stage, spotlight tour
 │   └── js/
 │       ├── app.js               # Main controller, Prof. Zubair animation, presets, exports
