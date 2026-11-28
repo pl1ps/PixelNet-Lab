@@ -17,57 +17,75 @@
         <div class="brand-badge" aria-hidden="true">PX</div>
         <div>
           <h1 class="brand-title">PIXELNET LAB</h1>
-          <div class="brand-sub">16-BIT TCP vs UDP SOCKET SIMULATOR</div>
+          <div class="brand-sub">TCP vs UDP SOCKET SIMULATOR</div>
         </div>
       </div>
 
       <div class="header-controls">
-        <div class="segmented-group" role="group" aria-label="Simulation Mode">
-          <button id="mode-arena" class="px-btn active" type="button" data-mode="arena">ARENA</button>
+        <div id="mode-group" class="segmented-group" role="group" aria-label="Simulation Mode">
+          <button id="mode-arena" class="px-btn active" type="button" data-mode="arena">GAME</button>
           <button id="mode-draw" class="px-btn" type="button" data-mode="draw">DRAW</button>
+          <button id="mode-video" class="px-btn" type="button" data-mode="video">VIDEO</button>
         </div>
 
-        <button id="btn-autopilot" class="px-btn px-btn-accent" type="button" aria-pressed="false">AUTO-PILOT: OFF</button>
+        <button id="btn-speed" class="px-btn" type="button" title="Click to cycle playback speed">SPEED: 1x</button>
 
-        <div id="speed-group" class="segmented-group" role="group" aria-label="Playback Speed">
-          <button class="px-btn active" type="button" data-speed="1">1x</button>
-          <button class="px-btn" type="button" data-speed="0.5">0.5x</button>
-          <button class="px-btn" type="button" data-speed="0.25">0.25x</button>
+        <div class="settings-wrap">
+          <button id="btn-settings" class="px-btn" type="button" aria-expanded="false" aria-controls="settings-menu">
+            SETTINGS
+          </button>
+          <div id="settings-menu" class="settings-menu pixel-panel" hidden>
+            <span id="conn-status" class="status-pill status-connecting">WS: CONNECTING</span>
+            <button id="btn-sfx" class="px-btn" type="button" aria-pressed="true">SFX: ON</button>
+            <button id="btn-wireshark" class="px-btn px-btn-wireshark" type="button" title="Copy Wireshark capture filter">
+              WIRESHARK FILTER
+            </button>
+            <button id="btn-tour" class="px-btn" type="button">TUTORIAL</button>
+            <button id="btn-reset" class="px-btn px-btn-warn" type="button">RESET</button>
+          </div>
         </div>
-
-        <button id="btn-sfx" class="px-btn" type="button" aria-pressed="true">SFX: ON</button>
-        <button id="btn-reset" class="px-btn px-btn-warn" type="button">RESET</button>
-        <button id="btn-wireshark" class="px-btn px-btn-wireshark" type="button" title="Copy Wireshark capture filter">
-          WIRESHARK FILTER
-        </button>
-        <span id="conn-status" class="status-pill status-connecting">WS: CONNECTING</span>
       </div>
     </header>
 
     <!-- HERO STAGE -->
     <main class="hero-stage">
-      <!-- CLIENT CRT -->
-      <section class="crt-card pixel-panel client-panel" aria-label="Client CRT">
+      <!-- CLIENT -->
+      <section class="crt-card pixel-panel client-panel" aria-label="Client">
         <div class="crt-header">
-          <span class="crt-tag tag-client">CLIENT CRT</span>
+          <div class="crt-title-group">
+            <span class="crt-tag tag-client">CLIENT</span>
+            <button id="btn-autopilot" class="px-btn px-btn-accent" type="button" aria-pressed="false">AUTO-PILOT: OFF</button>
+          </div>
           <span id="client-hint" class="crt-sub">WASD / Arrows / Click to Move</span>
         </div>
         <div class="crt-bezel">
           <canvas id="client-canvas" width="480" height="360"></canvas>
         </div>
         <div id="draw-toolbar" class="draw-toolbar" hidden></div>
+        <div id="video-toolbar" class="draw-toolbar" hidden></div>
+        <aside id="prof-stage" class="prof-stage" aria-label="Professor Zubair Guide" title="Click for another thought!">
+          <canvas id="classroom-bg" class="classroom-bg" width="240" height="120" aria-hidden="true"></canvas>
+          <div class="prof-figure">
+            <canvas id="prof-canvas" width="204" height="222"></canvas>
+            <div class="prof-caption">Prof. Zubair</div>
+          </div>
+          <div class="thought-trail" aria-hidden="true">
+            <span class="t-dot t-dot-sm"></span>
+            <span class="t-dot t-dot-md"></span>
+          </div>
+          <div id="prof-thought" class="prof-thought">
+            <span id="prof-badge" class="badge b-tcp">TCP</span>
+            <p id="prof-text" class="prof-line">
+              TCP is extra careful! Used for files, chats, and downloads — it checks every piece arrives safe and in order.
+            </p>
+          </div>
+        </aside>
       </section>
 
       <!-- DUAL PACKET HIGHWAY -->
-      <section class="highway-card pixel-panel" aria-label="Dual Packet Highway">
+      <section class="highway-card pixel-panel" aria-label="Packet Highway">
         <div class="crt-header">
-          <span class="crt-tag tag-relay">FAULT RELAY &amp; PACKET HIGHWAY</span>
-          <span class="crt-sub">Click Packet or Tower to Zap!</span>
-        </div>
-
-        <div class="highway-actions">
-          <button id="btn-tcp-conn" class="px-btn px-btn-tcp" type="button">TCP: CONNECTED (DISCONNECT)</button>
-          <span id="tower-status-badge" class="tower-badge">TOWER: READY</span>
+          <span class="crt-tag tag-relay">PACKET HIGHWAY</span>
         </div>
 
         <div class="highway-stage">
@@ -126,13 +144,13 @@
     <!-- CONTROL DECK -->
     <section class="control-deck pixel-panel" aria-label="Chaos Controls and Demo Scenarios">
       <div class="deck-row">
-        <div class="deck-group">
+        <div id="demo-group" class="deck-group">
           <span class="deck-label">1-CLICK DEMOS:</span>
           <div id="demo-bar" class="btn-row">
             <button class="px-btn px-btn-demo" type="button" data-demo="tcp_freeze">TCP Freeze</button>
             <button class="px-btn px-btn-demo" type="button" data-demo="udp_glitch">UDP Glitch</button>
+            <button class="px-btn px-btn-demo" type="button" data-demo="video_buffer">Video Buffering</button>
             <button class="px-btn px-btn-demo" type="button" data-demo="slowmo_handshake">Slow-Mo Handshake</button>
-            <button class="px-btn px-btn-demo" type="button" data-demo="reorder_chaos">Reorder Chaos</button>
           </div>
         </div>
 
@@ -224,6 +242,23 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- FIRST-VISIT SPOTLIGHT TUTORIAL -->
+  <div id="tour-overlay" class="tour-overlay" hidden>
+    <div id="tour-spotlight" class="tour-spotlight"></div>
+    <div id="tour-card" class="tour-card pixel-panel" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+      <div class="tour-top">
+        <span id="tour-step-badge" class="badge b-tcp">STEP 1 / 6</span>
+        <button id="tour-skip" class="tour-skip-btn" type="button">SKIP</button>
+      </div>
+      <h2 id="tour-title" class="tour-title"></h2>
+      <p id="tour-desc" class="tour-desc"></p>
+      <div class="tour-actions">
+        <button id="tour-back" class="px-btn" type="button">BACK</button>
+        <button id="tour-next" class="px-btn active" type="button">NEXT</button>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="/js/app.js"></script>

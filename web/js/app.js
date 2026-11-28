@@ -6,8 +6,12 @@ import { DrawController } from "./draw.js";
 import { PacketHighway } from "./highway.js";
 import { PacketInspector } from "./inspector.js";
 import { RetroSFX } from "./sfx.js";
-import { createSpriteSheet } from "./sprites.js";
+import { createSpriteSheet, drawClassroomBackground } from "./sprites.js";
+import { LabTour } from "./tour.js";
+import { VideoController } from "./video.js";
 import { LabSocket } from "./ws.js";
+
+const SPEED_STEPS = [1, 0.5, 0.25];
 
 const PRESETS = {
   clean_lan: { loss_pct: 0, latency_ms: 10, jitter_ms: 0, reorder_pct: 0 },
@@ -28,16 +32,16 @@ const DEMOS = {
     pattern: "heart",
     config: { loss_pct: 25, latency_ms: 80, jitter_ms: 20, reorder_pct: 0, speed_scale: 1 },
   },
+  video_buffer: {
+    mode: "video",
+    autoPilot: true,
+    config: { loss_pct: 25, latency_ms: 90, jitter_ms: 25, reorder_pct: 0, speed_scale: 1 },
+  },
   slowmo_handshake: {
     mode: null,
     autoPilot: false,
     handshakeReplay: true,
     config: { loss_pct: 0, latency_ms: 120, jitter_ms: 0, reorder_pct: 0, speed_scale: 0.25 },
-  },
-  reorder_chaos: {
-    mode: "arena",
-    autoPilot: true,
-    config: { loss_pct: 0, latency_ms: 100, jitter_ms: 90, reorder_pct: 40, speed_scale: 1 },
   },
 };
 
@@ -105,6 +109,16 @@ const draw = new DrawController({
   },
 });
 
+const video = new VideoController({
+  clientCanvas: document.getElementById("client-canvas"),
+  tcpCanvas: document.getElementById("tcp-canvas"),
+  udpCanvas: document.getElementById("udp-canvas"),
+  toolbarEl: document.getElementById("video-toolbar"),
+  onFrameSlice(frameSlice) {
+    socket.send({ action: "send_video_frame", ...frameSlice });
+  },
+});
+
 const highway = new PacketHighway({
   canvas: document.getElementById("highway-canvas"),
   sprites,
@@ -129,6 +143,13 @@ const charts = new SparklineCharts({
   deliveryTitleEl: document.getElementById("chart-delivery-title"),
 });
 
+const tour = new LabTour({
+  onStepSound() {
+    sfx.unlock();
+    sfx.playToggle();
+  },
+});
+
 // Unlock Web Audio on first user interaction
 for (const evt of ["pointerdown", "keydown"]) {
   window.addEventListener(evt, () => sfx.unlock(), { once: true });
@@ -138,26 +159,45 @@ function syncAutoPilotBtn() {
   const btn = document.getElementById("btn-autopilot");
   btn.setAttribute("aria-pressed", String(autoPilot));
   btn.classList.toggle("active", autoPilot);
-  btn.textContent = `AUTO-PILOT: ${autoPilot ? "ON" : "OFF"}`;
+  if (currentMode === "video") {
+    btn.textContent = `STREAM: ${autoPilot ? "LIVE" : "PAUSED"}`;
+  } else {
+    btn.textContent = `AUTO-PILOT: ${autoPilot ? "ON" : "OFF"}`;
+  }
 }
 
 function syncModeUI(mode) {
-  currentMode = mode === "draw" ? "draw" : "arena";
+  currentMode = mode === "draw" ? "draw" : mode === "video" ? "video" : "arena";
   document.getElementById("mode-arena").classList.toggle("active", currentMode === "arena");
   document.getElementById("mode-draw").classList.toggle("active", currentMode === "draw");
+  document.getElementById("mode-video").classList.toggle("active", currentMode === "video");
   document.getElementById("client-hint").textContent =
-    currentMode === "arena" ? "WASD / Arrows / Click to Move" : "Click & Drag to Paint Pixels";
+    currentMode === "arena"
+      ? "WASD / Arrows / Click to Move"
+      : currentMode === "draw"
+      ? "Click & Drag to Paint Pixels"
+      : "Live 3-Slice Pixel Video Stream";
 
   arena.setActive(currentMode === "arena");
   draw.setActive(currentMode === "draw");
+  video.setActive(currentMode === "video");
+  syncAutoPilotBtn();
+
   if (currentMode === "arena") {
     draw.setAutoDraw(false);
+    video.setStreaming(false);
     arena.setAutoPilot(autoPilot);
     arena.render();
-  } else {
+  } else if (currentMode === "draw") {
     arena.setAutoPilot(false);
+    video.setStreaming(false);
     draw.setAutoDraw(autoPilot);
     draw.render();
+  } else {
+    arena.setAutoPilot(false);
+    draw.setAutoDraw(false);
+    video.setStreaming(autoPilot);
+    video.render();
   }
 }
 
@@ -165,10 +205,8 @@ function syncTcpConnectedUI(connected) {
   tcpConnected = Boolean(connected);
   arena.setTcpConnected(tcpConnected);
   draw.setTcpConnected(tcpConnected);
+  video.setTcpConnected(tcpConnected);
   highway.setTcpConnected(tcpConnected);
-  const btn = document.getElementById("btn-tcp-conn");
-  btn.classList.toggle("disconnected", !tcpConnected);
-  btn.textContent = tcpConnected ? "TCP: CONNECTED (DISCONNECT)" : "TCP: CLOSED (RECONNECT)";
 }
 
 function applyConfigUI(cfg) {
@@ -183,11 +221,12 @@ function applyConfigUI(cfg) {
   document.getElementById("val-reorder").textContent = `${Math.round(latestConfig.reorder_pct)}%`;
 
   const spd = Number(latestConfig.speed_scale) || 1;
-  document.querySelectorAll("#speed-group [data-speed]").forEach((b) => {
-    b.classList.toggle("active", Number(b.dataset.speed) === spd);
-  });
+  const speedBtn = document.getElementById("btn-speed");
+  speedBtn.textContent = `SPEED: ${spd}x`;
+  speedBtn.classList.toggle("active", spd !== 1);
   arena.setSpeedScale(spd);
   draw.setSpeedScale(spd);
+  video.setSpeedScale(spd);
   highway.setSpeedScale(spd);
 }
 
@@ -217,6 +256,11 @@ function updateHud(metrics) {
     document.getElementById("tcp-metric-val").textContent = `${tcp.accuracy_pct.toFixed(1)}%`;
     document.getElementById("udp-metric-label").textContent = "ACCURACY";
     document.getElementById("udp-metric-val").textContent = `${udp.accuracy_pct.toFixed(1)}%`;
+  } else if (metrics.mode === "video") {
+    document.getElementById("tcp-metric-label").textContent = "LAG";
+    document.getElementById("tcp-metric-val").textContent = `${tcp.video_lag_frames ?? 0}f`;
+    document.getElementById("udp-metric-label").textContent = "LAG";
+    document.getElementById("udp-metric-val").textContent = `${udp.video_lag_frames ?? 0}f`;
   } else {
     document.getElementById("tcp-metric-label").textContent = "DRIFT";
     document.getElementById("tcp-metric-val").textContent = `${tcp.drift_tiles.toFixed(1)}t`;
@@ -244,6 +288,7 @@ function handleServerMessage(msg) {
     draw.setGrid("client", msg.client_state?.draw_grid);
     draw.setGrid("tcp", msg.tcp_state?.draw_grid);
     draw.setGrid("udp", msg.udp_state?.draw_grid);
+    video.reset();
     highway.reset();
     updateHud(msg.metrics);
     return;
@@ -266,9 +311,6 @@ function handleServerMessage(msg) {
 
   if (t === "tower_zap_armed") {
     highway.setTowerArmed(msg.armed);
-    const badge = document.getElementById("tower-status-badge");
-    badge.classList.toggle("armed", Boolean(msg.armed));
-    badge.textContent = msg.armed ? "TOWER: ZAP ARMED!" : "TOWER: READY";
     return;
   }
 
@@ -312,6 +354,7 @@ function handleServerMessage(msg) {
     });
   } else if (t === "tcp_hol_queued") {
     arena.flashBadge("tcp", "hol", msg.queue_depth);
+    video.flashTcpHol(msg.queue_depth);
     inspector.addEntry({
       timestamp: fmtTime(),
       protocol: "tcp",
@@ -343,6 +386,9 @@ function handleServerMessage(msg) {
     arena.setServerState(msg.protocol, msg.state);
     if (msg.state?.draw_grid) {
       draw.setGrid(msg.protocol, msg.state.draw_grid);
+    }
+    if (msg.msg_type === 5) {
+      video.onServerPacket(msg.protocol, msg.payload, msg.out_of_order);
     }
     if (msg.protocol === "udp" && msg.out_of_order) {
       arena.flashBadge("udp", "ooo");
@@ -407,19 +453,55 @@ document.getElementById("mode-draw").addEventListener("click", () => {
   socket.send({ action: "set_mode", mode: "draw" });
 });
 
+document.getElementById("mode-video").addEventListener("click", () => {
+  sfx.playToggle();
+  autoPilot = true;
+  syncAutoPilotBtn();
+  socket.send({ action: "set_mode", mode: "video" });
+});
+
 document.getElementById("btn-autopilot").addEventListener("click", () => {
   sfx.playToggle();
   autoPilot = !autoPilot;
   syncAutoPilotBtn();
   if (currentMode === "arena") arena.setAutoPilot(autoPilot);
-  else draw.setAutoDraw(autoPilot);
+  else if (currentMode === "draw") draw.setAutoDraw(autoPilot);
+  else video.setStreaming(autoPilot);
 });
 
-document.getElementById("speed-group").addEventListener("click", (ev) => {
-  const btn = ev.target.closest("[data-speed]");
-  if (!btn) return;
+document.getElementById("btn-speed").addEventListener("click", () => {
   sfx.playToggle();
-  sendConfig({ speed_scale: Number(btn.dataset.speed) });
+  const current = Number(latestConfig.speed_scale) || 1;
+  const idx = SPEED_STEPS.indexOf(current);
+  const nextSpeed = SPEED_STEPS[(idx + 1) % SPEED_STEPS.length];
+  sendConfig({ speed_scale: nextSpeed });
+});
+
+const settingsBtn = document.getElementById("btn-settings");
+const settingsMenu = document.getElementById("settings-menu");
+
+function setSettingsOpen(open) {
+  settingsMenu.hidden = !open;
+  settingsBtn.setAttribute("aria-expanded", String(open));
+  settingsBtn.classList.toggle("active", open);
+}
+
+settingsBtn.addEventListener("click", (ev) => {
+  ev.stopPropagation();
+  sfx.playToggle();
+  setSettingsOpen(settingsMenu.hidden);
+});
+
+document.addEventListener("click", (ev) => {
+  if (!settingsMenu.hidden && !ev.target.closest(".settings-wrap")) {
+    setSettingsOpen(false);
+  }
+});
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && !settingsMenu.hidden) {
+    setSettingsOpen(false);
+  }
 });
 
 document.getElementById("btn-sfx").addEventListener("click", (ev) => {
@@ -431,14 +513,23 @@ document.getElementById("btn-sfx").addEventListener("click", (ev) => {
   if (next) sfx.playToggle();
 });
 
+document.getElementById("btn-tour").addEventListener("click", () => {
+  sfx.playToggle();
+  setSettingsOpen(false);
+  tour.start();
+});
+
 document.getElementById("btn-reset").addEventListener("click", () => {
   sfx.playToggle();
   autoPilot = false;
   syncAutoPilotBtn();
   arena.setAutoPilot(false);
   draw.setAutoDraw(false);
+  video.setStreaming(false);
+  video.reset();
   inspector.clear();
   socket.send({ action: "reset_session", mode: currentMode });
+  setSettingsOpen(false);
 });
 
 document.getElementById("btn-wireshark").addEventListener("click", async (ev) => {
@@ -452,11 +543,6 @@ document.getElementById("btn-wireshark").addEventListener("click", async (ev) =>
   } catch {
     prompt("Copy Wireshark capture filter:", wiresharkFilter);
   }
-});
-
-document.getElementById("btn-tcp-conn").addEventListener("click", () => {
-  sfx.playToggle();
-  socket.send({ action: tcpConnected ? "tcp_disconnect" : "tcp_connect" });
 });
 
 // Sliders
@@ -502,6 +588,8 @@ document.getElementById("demo-bar").addEventListener("click", (ev) => {
       setTimeout(() => {
         draw.setAutoDraw(true, demo.pattern || "heart");
       }, 120);
+    } else if (demo.mode === "video") {
+      video.setStreaming(autoPilot);
     } else {
       arena.setAutoPilot(autoPilot);
     }
@@ -512,6 +600,7 @@ document.getElementById("demo-bar").addEventListener("click", (ev) => {
     syncAutoPilotBtn();
     arena.setAutoPilot(false);
     draw.setAutoDraw(false);
+    video.setStreaming(false);
     socket.send({ action: "tcp_disconnect" });
     setTimeout(() => {
       socket.send({ action: "tcp_connect" });
@@ -576,16 +665,135 @@ document.getElementById("btn-export-json").addEventListener("click", () => {
   downloadFile("pixelnet-summary.json", JSON.stringify(payload, null, 2), "application/json");
 });
 
-// Main 60fps animation loop
+// Main 60fps animation loop & Professor Pixel animated thought cycle
+const PROF_THOUGHTS = [
+  {
+    badge: "TCP",
+    badgeClass: "b-tcp",
+    text: "TCP is extra careful! It's used for files, chats, and downloads — it checks that every piece arrives safe and in order.",
+  },
+  {
+    badge: "UDP",
+    badgeClass: "b-udp",
+    text: "UDP is super fast! It's great for games and videos — missing a tiny piece is okay so nothing slows down.",
+  },
+];
+
+const profStage = document.getElementById("prof-stage");
+const classroomCanvas = document.getElementById("classroom-bg");
+const profCanvas = document.getElementById("prof-canvas");
+const profCtx = profCanvas ? profCanvas.getContext("2d") : null;
+drawClassroomBackground(classroomCanvas);
+const profThoughtEl = document.getElementById("prof-thought");
+const profBadgeEl = document.getElementById("prof-badge");
+const profTextEl = document.getElementById("prof-text");
+
+let profState = {
+  phase: "show", // "show" | "think" | "idea"
+  thoughtIdx: 0,
+  phaseStartMs: performance.now(),
+};
+
+function applyThoughtUI(phase, thoughtIdx) {
+  if (!profThoughtEl || !profBadgeEl || !profTextEl) return;
+  if (phase === "think") {
+    profThoughtEl.classList.add("thinking");
+    profThoughtEl.classList.remove("pop");
+    profBadgeEl.className = "badge b-retry";
+    profBadgeEl.textContent = "HMM...";
+    profTextEl.textContent = "Thinking of another network tip...";
+    return;
+  }
+  const item = PROF_THOUGHTS[thoughtIdx];
+  profThoughtEl.classList.remove("thinking");
+  profThoughtEl.classList.toggle("pop", phase === "idea");
+  profBadgeEl.className = `badge ${item.badgeClass}`;
+  profBadgeEl.textContent = item.badge;
+  profTextEl.textContent = item.text;
+}
+
+if (profStage) {
+  profStage.addEventListener("click", () => {
+    sfx.playToggle();
+    if (profState.phase === "show") {
+      profState.phase = "think";
+      profState.phaseStartMs = performance.now();
+      applyThoughtUI("think", profState.thoughtIdx);
+    }
+  });
+}
+
+function renderProfessor(now) {
+  if (!profCtx || !sprites.professor) return;
+  const elapsed = now - profState.phaseStartMs;
+
+  if (profState.phase === "show" && elapsed >= 14000) {
+    profState.phase = "think";
+    profState.phaseStartMs = now;
+    applyThoughtUI("think", profState.thoughtIdx);
+  } else if (profState.phase === "think" && elapsed >= 1800) {
+    profState.thoughtIdx = (profState.thoughtIdx + 1) % PROF_THOUGHTS.length;
+    profState.phase = "idea";
+    profState.phaseStartMs = now;
+    applyThoughtUI("idea", profState.thoughtIdx);
+  } else if (profState.phase === "idea" && elapsed >= 900) {
+    profState.phase = "show";
+    profState.phaseStartMs = now;
+    applyThoughtUI("show", profState.thoughtIdx);
+  }
+
+  let sprite = sprites.professor.idle;
+  let bobY = Math.round(Math.sin(now / 420) * 1);
+  if (profState.phase === "think") {
+    sprite = sprites.professor.think;
+    bobY = 0;
+  } else if (profState.phase === "idea") {
+    sprite = sprites.professor.idea;
+    bobY = -2;
+  } else if (now % 3400 < 150) {
+    sprite = sprites.professor.blink;
+  }
+
+  profCtx.imageSmoothingEnabled = false;
+  profCtx.clearRect(0, 0, profCanvas.width, profCanvas.height);
+
+  // Upper-body professor (192x168) anchored at bottom edge
+  profCtx.drawImage(sprite, 6, 54 + bobY, 192, 168);
+
+  // Animated thinking dots or glowing lightbulb above head
+  if (profState.phase === "think") {
+    const dotCount = 1 + (Math.floor(elapsed / 420) % 3);
+    for (let i = 0; i < dotCount; i++) {
+      const dx = 74 + i * 20;
+      const dy = 22 - (i % 2) * 4;
+      profCtx.fillStyle = "#121024";
+      profCtx.fillRect(dx - 2, dy - 2, 14, 14);
+      profCtx.fillStyle = "#f4f1de";
+      profCtx.fillRect(dx, dy, 10, 10);
+    }
+  } else if (profState.phase === "idea" && sprites.lightbulb) {
+    const bulbY = Math.max(2, 8 - Math.round(Math.sin((elapsed / 900) * Math.PI) * 5));
+    profCtx.drawImage(sprites.lightbulb, 80, bulbY, 45, 45);
+    // Pixel sparkle rays
+    profCtx.fillStyle = "#ffd166";
+    profCtx.fillRect(62, bulbY + 15, 9, 4);
+    profCtx.fillRect(133, bulbY + 15, 9, 4);
+    profCtx.fillRect(100, Math.max(0, bulbY - 6), 4, 7);
+  }
+}
+
 let lastFrameMs = performance.now();
 function frame(now) {
   const dtMs = Math.min(100, now - lastFrameMs);
   lastFrameMs = now;
   if (currentMode === "arena") arena.tick(dtMs);
-  else draw.tick(dtMs);
+  else if (currentMode === "draw") draw.tick(dtMs);
+  else video.tick(dtMs);
   highway.tick(dtMs);
+  renderProfessor(now);
   requestAnimationFrame(frame);
 }
 
 socket.connect();
 requestAnimationFrame(frame);
+tour.maybeStartFirstVisit();

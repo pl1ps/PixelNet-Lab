@@ -36,10 +36,14 @@ class MirrorState:
     arena_dir: str = "down"
     arena_frame: int = 0
     draw_grid: list[list[str | None]] = field(default_factory=_blank_grid)
+    video_scene: str = "sunset"
+    video_frame_id: int = 0
+    video_t: float = 0.0
+    video_slices: list[float | None] = field(default_factory=lambda: [None, None, None])
 
     def reset(self, mode: str | None = None, epoch: int | None = None) -> None:
-        """Reset arena position and clear the pixel drawing grid."""
-        if mode in ("arena", "draw"):
+        """Reset arena position, video stream state, and clear the pixel drawing grid."""
+        if mode in ("arena", "draw", "video"):
             self.mode = mode
         if epoch is not None:
             self.epoch = epoch
@@ -48,6 +52,9 @@ class MirrorState:
         self.arena_dir = "down"
         self.arena_frame = 0
         self.draw_grid = _blank_grid()
+        self.video_frame_id = 0
+        self.video_t = 0.0
+        self.video_slices = [None, None, None]
 
     def apply_packet(self, packet: Packet) -> bool:
         """Apply a packet if its epoch is current or newer; returns False if stale."""
@@ -89,7 +96,7 @@ class MirrorState:
 
         if mt == MsgType.MODE_SYNC:
             new_mode = p.get("mode")
-            if new_mode in ("arena", "draw"):
+            if new_mode in ("arena", "draw", "video"):
                 self.mode = new_mode
             if p.get("clear"):
                 self.draw_grid = _blank_grid()
@@ -98,6 +105,23 @@ class MirrorState:
                 self.arena_y = 6.0
                 self.arena_dir = "down"
                 self.arena_frame = 0
+                self.video_frame_id = 0
+                self.video_t = 0.0
+                self.video_slices = [None, None, None]
+            return True
+
+        if mt == MsgType.VIDEO_FRAME:
+            scene = p.get("scene")
+            if scene in ("sunset", "lab", "campfire"):
+                self.video_scene = scene
+            frame_id = int(p.get("frame_id", self.video_frame_id))
+            t_val = float(p.get("t", self.video_t))
+            slice_idx = int(p.get("slice_idx", -1))
+            if frame_id >= self.video_frame_id:
+                self.video_frame_id = frame_id
+                self.video_t = t_val
+            if 0 <= slice_idx < 3:
+                self.video_slices[slice_idx] = t_val
             return True
 
         return False
@@ -112,6 +136,10 @@ class MirrorState:
             "arena_dir": self.arena_dir,
             "arena_frame": self.arena_frame,
             "draw_grid": [row[:] for row in self.draw_grid],
+            "video_scene": self.video_scene,
+            "video_frame_id": self.video_frame_id,
+            "video_t": round(self.video_t, 3),
+            "video_slices": list(self.video_slices),
         }
 
 
@@ -240,6 +268,7 @@ class MetricsTracker:
             self.client_state.draw_grid, srv_state.draw_grid
         )
         drift = compute_arena_drift(self.client_state, srv_state)
+        video_lag = max(0, self.client_state.video_frame_id - srv_state.video_frame_id)
         return {
             "sent": c.sent,
             "delivered": c.delivered,
@@ -257,6 +286,7 @@ class MetricsTracker:
             "payload_bytes_total": c.payload_bytes_total,
             "accuracy_pct": accuracy,
             "drift_tiles": drift,
+            "video_lag_frames": video_lag,
         }
 
     def sample_history(self, now_s: float | None = None) -> dict:

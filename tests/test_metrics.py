@@ -62,3 +62,20 @@ class TestMetrics(unittest.TestCase):
         self.assertEqual(snap["udp"]["out_of_order"], 1)
         self.assertEqual(snap["tcp"]["delivery_rate_pct"], 100.0)
         self.assertEqual(pt["tcp_latency_ms"], 100.0)
+
+    def test_video_frame_slices_and_lag_frames(self):
+        m = MetricsTracker()
+        m.reset(mode="video", epoch=2)
+        m.client_state.apply_packet(
+            Packet(MsgType.VIDEO_FRAME, 1, 2, 100, {"frame_id": 10, "scene": "campfire", "slice_idx": 1, "t": 2.5})
+        )
+        m.tcp_state.apply_packet(
+            Packet(MsgType.VIDEO_FRAME, 1, 2, 100, {"frame_id": 6, "scene": "campfire", "slice_idx": 1, "t": 1.5})
+        )
+        m.udp_state.apply_packet(
+            Packet(MsgType.VIDEO_FRAME, 1, 2, 100, {"frame_id": 10, "scene": "campfire", "slice_idx": 1, "t": 2.5})
+        )
+        snap = m.snapshot()
+        self.assertEqual(m.client_state.video_slices[1], 2.5)
+        self.assertEqual(snap["tcp"]["video_lag_frames"], 4)
+        self.assertEqual(snap["udp"]["video_lag_frames"], 0)

@@ -176,6 +176,14 @@ class WebBridge:
         target.arena_frame = int(state_dict.get("arena_frame", target.arena_frame))
         if "draw_grid" in state_dict:
             target.draw_grid = state_dict["draw_grid"]
+        if "video_scene" in state_dict:
+            target.video_scene = state_dict["video_scene"]
+        if "video_frame_id" in state_dict:
+            target.video_frame_id = int(state_dict["video_frame_id"])
+        if "video_t" in state_dict:
+            target.video_t = float(state_dict["video_t"])
+        if "video_slices" in state_dict:
+            target.video_slices = list(state_dict["video_slices"])
 
     async def _bus_loop(self) -> None:
         assert self._bus_queue is not None
@@ -400,9 +408,22 @@ class WebBridge:
             self._broadcast(self._init_payload())
             return
 
+        if action == "send_video_frame":
+            payload = {
+                "frame_id": int(cmd.get("frame_id", 0)),
+                "scene": cmd.get("scene", "sunset"),
+                "slice_idx": int(cmd.get("slice_idx", 0)),
+                "t": float(cmd.get("t", 0.0)),
+            }
+            self.metrics.client_state.apply_packet(
+                Packet(MsgType.VIDEO_FRAME, 0, self.client.epoch, now_ms, payload)
+            )
+            await self.client.send_action(MsgType.VIDEO_FRAME, payload)
+            return
+
         if action in ("set_mode", "reset_session"):
             mode = cmd.get("mode", self.metrics.client_state.mode)
-            if mode not in ("arena", "draw"):
+            if mode not in ("arena", "draw", "video"):
                 mode = self.metrics.client_state.mode
             epoch = self.client.bump_epoch()
             self.relay.reset_epoch(epoch)

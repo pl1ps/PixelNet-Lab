@@ -314,7 +314,7 @@ export class PacketHighway {
       ctx.drawImage(this.sprites.tcpAck, ax - 8, tcpY + 12, 16, 10);
     }
 
-    // Flying TCP & UDP packets
+    // Flying TCP & UDP file packets
     for (const pkt of this.packets) {
       const p = this._packetScreenPos(pkt, now);
       const sprite =
@@ -323,10 +323,12 @@ export class PacketHighway {
             ? this.sprites.tcpRetry
             : this.sprites.tcpPacket
           : this.sprites.udpPacket;
-      ctx.drawImage(sprite, Math.round(p.x - 14), Math.round(p.y - 8), 28, 16);
+      const w = sprite.width;
+      const h = sprite.height;
+      ctx.drawImage(sprite, Math.round(p.x - w / 2), Math.round(p.y - h / 2), w, h);
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 9px monospace";
-      ctx.fillText(`#${pkt.seq}`, Math.round(p.x - 10), Math.round(p.y - 12));
+      ctx.fillText(`#${pkt.seq}`, Math.round(p.x - 10), Math.round(p.y - h / 2 - 4));
     }
 
     // Drop poof particles

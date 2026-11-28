@@ -175,6 +175,33 @@ html, body {
   color: var(--tcp-retry);
 }
 
+.settings-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.settings-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 210px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 40;
+}
+
+.settings-menu[hidden] {
+  display: none !important;
+}
+
+.settings-menu .px-btn,
+.settings-menu .status-pill {
+  width: 100%;
+  text-align: center;
+}
+
 /* HERO STAGE */
 .hero-stage {
   display: grid;
@@ -202,6 +229,18 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.crt-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.crt-title-group .px-btn {
+  padding: 4px 7px;
+  font-size: 8px;
 }
 
 .crt-tag {
@@ -336,6 +375,127 @@ html, body {
 .swatch-btn.active {
   border: 3px solid #ffffff;
   transform: scale(1.1);
+}
+
+/* PROFESSOR ZUBAIR GUIDE (CLASSROOM WHITEBOARD STAGE) */
+.prof-stage {
+  position: relative;
+  overflow: hidden;
+  margin-top: auto;
+  flex: 1;
+  min-height: 240px;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 6px 10px 4px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.classroom-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+
+.prof-figure {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.prof-figure canvas {
+  width: 204px;
+  height: 222px;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.prof-caption {
+  font-family: var(--font-px);
+  font-size: 9px;
+  color: var(--tcp-retry);
+  background: #141129;
+  border: 2px solid var(--border-hi);
+  padding: 3px 7px;
+  letter-spacing: 0.5px;
+}
+
+.thought-trail {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 120px;
+  flex-shrink: 0;
+}
+
+.t-dot {
+  display: block;
+  background: #231f47;
+  border: 2px solid var(--border-hi);
+}
+
+.t-dot-sm {
+  width: 10px;
+  height: 10px;
+  transform: translateX(-5px);
+}
+
+.t-dot-md {
+  width: 15px;
+  height: 15px;
+}
+
+.prof-thought {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  align-self: center;
+  min-height: 155px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-bottom: 24px;
+  background: #231f47;
+  border: 2px solid var(--border-hi);
+  box-shadow: 0 3px 0 #090814;
+  padding: 14px 16px;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.prof-thought .badge {
+  align-self: flex-start;
+  font-size: 10px;
+  padding: 4px 7px;
+}
+
+.prof-thought.thinking {
+  opacity: 0.72;
+  transform: translateY(2px) scale(0.97);
+}
+
+.prof-thought.pop {
+  transform: translateY(-2px);
+}
+
+.prof-line {
+  margin: 8px 0 0;
+  font-size: 22px;
+  line-height: 1.3;
+  color: var(--text-main);
 }
 
 /* HUD */
@@ -552,4 +712,81 @@ html, body {
   .charts-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* SPOTLIGHT ONBOARDING TUTORIAL */
+.tour-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+
+.tour-overlay[hidden] {
+  display: none !important;
+}
+
+.tour-spotlight {
+  position: fixed;
+  z-index: 91;
+  pointer-events: none;
+  border: 3px solid var(--tcp);
+  box-shadow:
+    0 0 0 9999px rgba(8, 7, 20, 0.78),
+    0 0 18px rgba(56, 232, 255, 0.55);
+  transition: top 0.25s ease, left 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+.tour-card {
+  position: fixed;
+  z-index: 95;
+  width: min(350px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border-color: var(--tcp);
+  background: #1d193a;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tour-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tour-skip-btn {
+  font-family: var(--font-px);
+  font-size: 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.tour-skip-btn:hover {
+  color: #fff;
+}
+
+.tour-title {
+  margin: 2px 0 0;
+  font-family: var(--font-px);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--tcp-retry);
+}
+
+.tour-desc {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.3;
+  color: var(--text-main);
+}
+
+.tour-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
 }

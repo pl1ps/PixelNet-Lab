@@ -25,6 +25,7 @@ class MsgType(IntEnum):
     DRAW_PIXEL = 2
     DRAW_CLEAR = 3
     MODE_SYNC = 4
+    VIDEO_FRAME = 5
 
 
 class ProtocolError(ValueError):
