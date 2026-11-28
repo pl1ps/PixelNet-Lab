@@ -1,6 +1,6 @@
-# PixelNet Lab — TCP vs UDP Packet Transfer Visualizer
+# PixelNet — TCP vs UDP Packet Transfer Visualizer
 
-**PixelNet Lab** is an interactive pixel-art network simulation built to **visualize real TCP (`SOCK_STREAM`) and UDP (`SOCK_DGRAM`) packet transfer** side-by-side. Every action you make on the Client screen is serialized into real binary packets and transmitted over genuine OS TCP and UDP sockets through a controllable fault-injection relay so you can *see* and *measure* how both protocols behave under packet loss, latency, jitter, and reordering.
+**PixelNet** is an interactive pixel-art network simulation built to **visualize real TCP (`SOCK_STREAM`) and UDP (`SOCK_DGRAM`) packet transfer** side-by-side. Every action you make on the Client screen is serialized into real binary packets and transmitted over genuine OS TCP and UDP sockets through a controllable fault-injection relay so you can *see* and *measure* how both protocols behave under packet loss, latency, jitter, and reordering.
 
 ---
 

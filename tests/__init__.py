@@ -1,1 +1,1 @@
-"""Unit and integration tests for PixelNet Lab."""
+"""Unit and integration tests for PixelNet."""

@@ -1,4 +1,4 @@
-"""Binary wire protocol framing for PixelNet Lab TCP and UDP packets."""
+"""Binary wire protocol framing for PixelNet TCP and UDP packets."""
 
 from __future__ import annotations
 

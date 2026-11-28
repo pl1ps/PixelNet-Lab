@@ -1,4 +1,4 @@
-/** Main PixelNet Lab frontend controller. */
+/** Main PixelNet frontend controller. */
 
 import { ArenaController } from "./arena.js";
 import { SparklineCharts } from "./charts.js";

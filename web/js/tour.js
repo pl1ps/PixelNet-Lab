@@ -1,4 +1,4 @@
-/** Interactive spotlight onboarding tour for PixelNet Lab. */
+/** Interactive spotlight onboarding tour for PixelNet. */
 
 const STORAGE_KEY = "pixelnet_tour_done_v1";
 

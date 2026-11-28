@@ -1,4 +1,4 @@
-"""Unified CLI launcher for PixelNet Lab (all-in-one localhost or split LAN mode)."""
+"""Unified CLI launcher for PixelNet (all-in-one localhost or split LAN mode)."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from pixelnet.web_bridge import WebBridge
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse CLI arguments for all-in-one or split server/client LAN modes."""
     parser = argparse.ArgumentParser(
-        description="PixelNet Lab — Interactive Pixel-Art TCP vs UDP Simulation"
+        description="PixelNet — Interactive Pixel-Art TCP vs UDP Simulation"
     )
     parser.add_argument(
         "--mode",
@@ -55,7 +55,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 async def run_app(args: argparse.Namespace) -> None:
-    """Start requested PixelNet Lab components and wait until interrupted."""
+    """Start requested PixelNet components and wait until interrupted."""
     bus = EventBus()
     web_dir = Path(__file__).resolve().parent / "web"
     stop_event = asyncio.Event()

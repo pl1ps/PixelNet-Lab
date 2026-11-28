@@ -1,4 +1,4 @@
-"""Real OS SOCK_DGRAM (UDP) server for PixelNet Lab."""
+"""Real OS SOCK_DGRAM (UDP) server for PixelNet."""
 
 from __future__ import annotations
 

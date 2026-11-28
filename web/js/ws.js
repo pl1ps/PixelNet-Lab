@@ -1,4 +1,4 @@
-/** Reconnecting WebSocket client for PixelNet Lab. */
+/** Reconnecting WebSocket client for PixelNet. */
 
 export class LabSocket {
   constructor(url, handlers = {}) {
